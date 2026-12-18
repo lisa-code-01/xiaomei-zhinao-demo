@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#070b17">
+<title>校媒智脑 · 高校新闻采编与融媒 AIGC 辅助平台</title>
+<style>
+:root{
+  --bg:#070b17; --bg2:#0c1226; --card:rgba(18,26,48,.72); --card2:rgba(24,34,62,.6);
+  --line:rgba(120,150,220,.14); --line2:rgba(120,150,220,.28);
+  --txt:#e8eefc; --sub:#9aa7c4; --muted:#6b7896;
+  --c1:#38e1d6; --c2:#5b8cff; --c3:#a06bff;
+  --grad:linear-gradient(135deg,#38e1d6 0%,#5b8cff 55%,#a06bff 100%);
+  --green:#34d399; --yellow:#fbbf24; --red:#f87171;
+  --shadow:0 16px 50px rgba(0,0,0,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  background:var(--bg); color:var(--txt); line-height:1.6; overflow-x:hidden;
+  background-image:
+    radial-gradient(900px 500px at 15% -5%,rgba(56,225,214,.10),transparent 60%),
+    radial-gradient(800px 500px at 100% 5%,rgba(160,107,255,.10),transparent 60%),
+    radial-gradient(700px 600px at 50% 100%,rgba(91,140,255,.08),transparent 60%);
+}
+.grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(120,150,220,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,220,.06) 1px,transparent 1px);
+  background-size:36px 36px;mask-image:linear-gradient(to bottom,#000,transparent 75%)}
+.wrap{max-width:560px;margin:0 auto;position:relative;z-index:1;min-height:100vh;
+  box-shadow:0 0 80px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(10,15,32,.4),rgba(7,11,23,.9));}
+
+/* status bar */
+.status{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 2px;font-size:12px;color:var(--sub);font-weight:600}
+.status .dots{display:flex;gap:5px;align-items:center}
+.status .dots i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--sub)}
+.bat{width:20px;height:10px;border:1px solid var(--sub);border-radius:3px;position:relative;padding:1px}
+.bat::after{content:"";position:absolute;right:-3px;top:2px;width:2px;height:4px;background:var(--sub);border-radius:0 2px 2px 0}
+.bat span{display:block;height:100%;width:70%;background:var(--c1);border-radius:1px}
+
+/* header */
+header{padding:8px 20px 14px;position:sticky;top:0;z-index:20;
+  background:linear-gradient(180deg,rgba(7,11,23,.96),rgba(7,11,23,.72));backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--grad);display:grid;place-items:center;flex-shrink:0;
+  box-shadow:0 6px 20px rgba(91,140,255,.35)}
+.logo svg{width:22px;height:22px}
+.brand h1{font-size:18px;font-weight:800;letter-spacing:.5px}
+.brand p{font-size:10.5px;color:var(--sub);letter-spacing:.3px}
+.tag{margin-left:auto;font-size:10px;color:var(--c1);border:1px solid rgba(56,225,214,.35);
+  padding:3px 9px;border-radius:20px;background:rgba(56,225,214,.07);white-space:nowrap}
+
+main{padding:18px 18px 100px}
+.page{display:none;animation:fade .35s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* generic */
+.sec-title{display:flex;align-items:center;gap:9px;margin:22px 2px 13px;font-size:15px;font-weight:700}
+.sec-title .bar{width:4px;height:16px;border-radius:3px;background:var(--grad)}
+.sec-title .en{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:1px;margin-left:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;backdrop-filter:blur(8px)}
+.muted{color:var(--sub)} .small{font-size:12px} .tiny{font-size:11px}
+.grad-txt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* hero */
+.hero{text-align:center;padding:16px 6px 8px;position:relative}
+.hero .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--c1);
+  border:1px solid rgba(56,225,214,.3);background:rgba(56,225,214,.06);padding:5px 13px;border-radius:20px;margin-bottom:16px}
+.hero .badge b{width:6px;height:6px;border-radius:50%;background:var(--c1);box-shadow:0 0 8px var(--c1)}
+.hero h2{font-size:30px;font-weight:900;line-height:1.25;letter-spacing:1px}
+.hero h3{font-size:14px;color:var(--sub);font-weight:500;margin-top:8px}
+.hero .slogan{font-size:12.5px;color:#c3cce6;margin:18px auto 0;max-width:330px;
+  padding:11px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}
+.stat{text-align:center;padding:14px 4px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.stat .num{font-size:22px;font-weight:900;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .lb{font-size:10.5px;color:var(--sub);margin-top:2px}
+
+.flow{display:flex;align-items:stretch;gap:0;margin-top:4px}
+.flow .step{flex:1;text-align:center;position:relative}
+.flow .step .ic{width:42px;height:42px;margin:0 auto 8px;border-radius:12px;display:grid;place-items:center;
+  background:var(--card2);border:1px solid var(--line2)}
+.flow .step .ic svg{width:20px;height:20px;stroke:var(--c1)}
+.flow .step p{font-size:11px;font-weight:700} .flow .step span{font-size:10px;color:var(--muted)}
+.flow .arw{position:absolute;right:-6px;top:13px;color:var(--muted);font-size:14px;z-index:2}
+
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px;cursor:pointer;
+  transition:.2s;position:relative;overflow:hidden}
+.fcard:active{transform:scale(.97)}
+.fcard .fnum{font-size:10px;color:var(--muted);font-weight:700}
+.fcard .fic{width:36px;height:36px;border-radius:10px;background:var(--grad);display:grid;place-items:center;margin:8px 0 10px;opacity:.92}
+.fcard .fic svg{width:19px;height:19px;stroke:#fff}
+.fcard h4{font-size:13px;font-weight:700;margin-bottom:5px}
+.fcard p{font-size:10.5px;color:var(--sub);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fcard.core{border-color:rgba(251,191,36,.4)}
+.fcard.core::after{content:"核心";position:absolute;top:10px;right:10px;font-size:9px;color:#0a0a0a;background:var(--yellow);
+  padding:2px 7px;border-radius:8px;font-weight:800}
+
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.dual .d{border-radius:14px;padding:14px;border:1px solid var(--line)}
+.dual .d.a{background:linear-gradient(145deg,rgba(56,225,214,.1),rgba(18,26,48,.7))}
+.dual .d.b{background:linear-gradient(145deg,rgba(160,107,255,.12),rgba(18,26,48,.7))}
+.dual .d h4{font-size:13px;margin-bottom:6px}
+.dual .d p{font-size:11px;color:var(--sub)}
+
+/* segmented */
+.seg{display:flex;gap:5px;background:rgba(10,16,32,.7);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:14px;overflow-x:auto}
+.seg button{flex:1;white-space:nowrap;font-size:11.5px;color:var(--sub);background:transparent;border:0;padding:8px 10px;border-radius:9px;font-weight:600;cursor:pointer;transition:.2s}
+.seg button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(91,140,255,.3)}
+
+.demo-hd{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.demo-hd .pill{font-size:10px;padding:3px 9px;border-radius:20px;background:rgba(56,225,214,.1);color:var(--c1);border:1px solid rgba(56,225,214,.3)}
+.demo-hd h3{font-size:15px;font-weight:800}
+.demo-desc{font-size:11.5px;color:var(--sub);margin-bottom:13px}
+
+.inp{width:100%;background:rgba(8,13,28,.8);border:1px solid var(--line2);border-radius:11px;color:var(--txt);
+  padding:12px 13px;font-size:13px;font-family:inherit;outline:none;transition:.2s}
+.inp:focus{border-color:var(--c2);box-shadow:0 0 0 3px rgba(91,140,255,.12)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:12px;border:0;border-radius:11px;
+  background:var(--grad);color:#fff;font-size:13px;font-weight:700;cursor:pointer;margin-top:11px;font-family:inherit;
+  box-shadow:0 6px 18px rgba(91,140,255,.28);transition:.2s}
+.btn:active{transform:scale(.98);opacity:.9}
+.btn svg{width:16px;height:16px}
+.out{margin-top:13px;padding:14px;border-radius:12px;background:rgba(8,13,28,.7);border:1px solid var(--line);
+  font-size:12.5px;line-height:1.75;color:#cdd6ee;min-height:60px}
+.out .h{font-weight:800;color:var(--txt);font-size:14px;margin-bottom:8px}
+.out .tagline{color:var(--c1);font-style:italic;margin-bottom:8px}
+.cursor{display:inline-block;width:2px;height:14px;background:var(--c1);vertical-align:middle;animation:blink .7s infinite}
+@keyframes blink{50%{opacity:0}}
+.loading{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px}
+.spin{width:14px;height:14px;border:2px solid var(--line2);border-top-color:var(--c1);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* fact check */
+.article{font-size:13px;line-height:2.1;color:#cdd6ee}
+.mk{padding:1px 4px;border-radius:5px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.mk.g{background:rgba(52,211,153,.14);border-color:var(--green);color:#a7f3d0}
+.mk.y{background:rgba(251,191,36,.14);border-color:var(--yellow);color:#fde68a}
+.mk.r{background:rgba(248,113,113,.14);border-color:var(--red);color:#fecaca}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:10.5px;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.ck-detail{margin-top:12px;padding:12px;border-radius:11px;background:rgba(8,13,28,.8);border:1px solid var(--line);font-size:12px;display:none}
+.ck-detail.on{display:block;animation:fade .25s}
+.ck-detail .st{font-weight:800;margin-bottom:4px}
+.report{margin-top:12px;display:flex;gap:8px}
+.report .rc{flex:1;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:10px 4px}
+.report .rc b{font-size:20px;font-weight:900;display:block}
+
+/* platform */
+.plat-out{min-height:120px}
+.plat-out .pt{font-size:15px;font-weight:800;margin-bottom:8px}
+.plat-out .meta{font-size:10.5px;color:var(--c1);margin-bottom:10px}
+.plat-out .body{font-size:12.5px;line-height:1.8;color:#cdd6ee}
+.tags{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:11px;color:var(--c2);background:rgba(91,140,255,.1);padding:3px 9px;border-radius:8px}
+
+/* chart */
+.chart-wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.pie{width:120px;height:120px;border-radius:50%;flex-shrink:0;position:relative;
+  background:conic-gradient(var(--c1) 0 42%,var(--c2) 42% 70%,var(--c3) 70% 88%,var(--yellow) 88% 100%)}
+.pie::after{content:"";position:absolute;inset:26px;border-radius:50%;background:var(--bg2)}
+.bars{flex:1;min-width:150px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:10.5px;color:var(--sub)}
+.bar-row .lbl{width:52px;flex-shrink:0}
+.bar-track{flex:1;height:9px;border-radius:6px;background:rgba(120,150,220,.12);overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;background:var(--grad);width:0;transition:width 1s ease}
+.bar-row .v{width:30px;text-align:right;color:var(--txt);font-weight:700}
+.pie-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:10.5px;color:var(--sub)}
+.pie-legend span{display:flex;align-items:center;gap:5px}
+
+/* proposal lists */
+.pain{display:flex;flex-direction:column;gap:10px}
+.pain .it{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px}
+.pain .it .n{width:34px;height:34px;border-radius:9px;flex-shrink:0;display:grid;place-items:center;font-size:16px;
+  background:rgba(248,113,113,.1)}
+.pain .it h4{font-size:13px;margin-bottom:3px} .pain .it p{font-size:11px;color:var(--sub)}
+
+.arch{display:flex;flex-direction:column;gap:8px;position:relative}
+.arch .layer{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.arch .layer .ln{font-size:11px;font-weight:800;color:var(--c1);width:52px;flex-shrink:0}
+.arch .layer .ld{font-size:11.5px;color:var(--sub)}
+.arch .arw{text-align:center;color:var(--muted);font-size:12px;line-height:1}
+
+.tbl{width:100%;border-collapse:collapse;font-size:11px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top}
+.tbl th{background:rgba(91,140,255,.12);color:#cdd6ee;font-weight:700;white-space:nowrap}
+.tbl td{color:var(--sub)} .tbl td:first-child{color:var(--txt);font-weight:600}
+.scroll-x{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+
+.marketing{display:flex;flex-direction:column;gap:0}
+.marketing .m{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.marketing .m::before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:1px;background:var(--line2)}
+.marketing .m:last-child::before{display:none}
+.marketing .m .dot{width:27px;height:27px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:11px;font-weight:800;
+  background:var(--grad);color:#fff;z-index:1}
+.marketing .m h4{font-size:13px} .marketing .m p{font-size:11px;color:var(--sub)}
+
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.price .p{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 6px}
+.price .p .t{font-size:11px;color:var(--sub)} .price .p .v{font-size:14px;font-weight:800;color:var(--c1);margin:4px 0}
+.price .p .d{font-size:9.5px;color:var(--muted)}
+
+/* about */
+.team{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.member{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.member .av{width:48px;height:48px;border-radius:50%;margin:0 auto 9px;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff;background:var(--grad)}
+.member h4{font-size:14px} .member .sid{font-size:10px;color:var(--muted);margin-top:2px}
+.member .role{font-size:10.5px;color:var(--c1);margin-top:7px}
+.oath{display:flex;flex-direction:column;gap:10px}
+.oath .o{display:flex;gap:11px;align-items:flex-start;background:rgba(52,211,153,.05);border:1px solid rgba(52,211,153,.22);border-radius:12px;padding:12px}
+.oath .o .k{width:22px;height:22px;border-radius:50%;flex-shrink:0;background:rgba(52,211,153,.18);color:var(--green);display:grid;place-items:center;font-size:11px;font-weight:800}
+.oath .o p{font-size:12px} .oath .o p b{color:var(--green)}
+.values{display:flex;flex-direction:column;gap:9px}
+.values .v{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.values .v b{font-size:12px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.values .v p{font-size:11px;color:var(--sub);margin-top:3px}
+.quote{text-align:center;font-size:13px;line-height:1.9;color:#cdd6ee;font-style:italic;padding:18px 14px;
+  background:var(--card);border:1px solid var(--line);border-radius:15px;margin-top:6px}
+.quote .q{font-size:30px;color:var(--c1);line-height:.6}
+.foot{text-align:center;font-size:10px;color:var(--muted);padding:22px 0 6px}
+
+/* tabbar */
+.tabbar{position:sticky;bottom:0;z-index:30;display:flex;background:rgba(10,15,32,.94);backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+.tabbar .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10px;cursor:pointer;transition:.2s;border:0;background:none;font-family:inherit}
+.tabbar .tb svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .tb.on{color:var(--c1)}
+.tabbar .tb.on svg{filter:drop-shadow(0 0 6px rgba(56,225,214,.5))}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+  <div class="status">
+    <span id="clock">9:41</span>
+    <span class="dots"><i></i><i></i><i></i>&nbsp; 校媒智脑 &nbsp;
+      <span class="bat"><span></span></span></span>
+  </div>
+  <header>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a4 4 0 0 0-4 4 3 3 0 0 0-1 5.8A3.5 3.5 0 0 0 8 19a3 3 0 0 0 8 0 3.5 3.5 0 0 0 1-6.2A3 3 0 0 0 16 7a4 4 0 0 0-4-4Z"/><path d="M12 3v16M9 8h6M8 13h8"/></svg></div>
+      <div><h1>校媒智脑</h1><p>高校新闻采编与融媒 AIGC 辅助平台</p></div>
+      <span class="tag">DEMO v1.0</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 首页 -->
+    <section class="page on" id="p-home">
+      <div class="hero">
+        <span class="badge"><b></b> 第13组 · 新媒体产品提案</span>
+        <h2>让每一篇校园新闻<br><span class="grad-txt">都有 AI 加持</span></h2>
+        <h3>又不失新闻人的严谨</h3>
+        <p class="slogan">「线索发现 → AI 采写辅助 → 事实核查 → 多平台适配分发」<br>一站式 AIGC 辅助平台</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="num">3000+</div><div class="lb">所高校</div></div>
+        <div class="stat"><div class="num">50万+</div><div class="lb">潜在用户</div></div>
+        <div class="stat"><div class="num">2800+</div><div class="lb">家县域融媒</div></div>
+      </div>
+
+      <div class="sec-title"><span class="bar"></span>采编闭环 <span class="en">WORKFLOW</span></div>
+      <div class="card">
+        <div class="flow">
+          <div class="step"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 3v10M8 7l4-4 4 4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></div><p>输入</p><span>线索/素材/语音</span><i class="arw">→</i></div>
+          <div class="step"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2"/></svg></div><p>处理</p><span>API+RAG+核查</span><i class="arw">→</i></div>
+          <div class="step"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 4h16v13H8l-4 4V4Z"/></svg></div><p>输出</p><span>稿件/多平台版</span><i class="arw">→</i></div>
+          <div class="step"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></div><p>留痕</p><span>标注/日志/报告</span></div>
+        </div>
+      </div>
+
+      <div class="sec-title"><span class="bar"></span>六大核心功能 <span class="en">FEATURES</span></div>
+      <div class="fgrid" id="home-features"></div>
+
+      <div class="sec-title"><span class="bar"></span>双端承载 <span class="en">DUAL PLATFORM</span></div>
+      <div class="dual">
+        <div class="d a"><h4>🟢 微信小程序</h4><p>轻量端 · 随时随地采集、语音输入、快速出稿、移动端审核与分发</p></div>
+        <div class="d b"><h4>🟣 Web 管理端</h4><p>专业端 · 长文编辑、知识库管理、多平台适配、核查报告导出与机构交付</p></div>
+      </div>
+    </section>
+
+    <!-- 功能 -->
+    <section class="page" id="p-func">
+      <div class="sec-title" style="margin-top:6px"><span class="bar"></span>功能实验室 <span class="en">LIVE DEMO</span></div>
+      <p class="demo-desc">下面是六大模块的交互式演示，点击标签体验核心能力。所有内容为模拟演示数据。</p>
+
+      <div class="seg" id="func-tabs">
+        <button class="on" data-f="write">智能写稿</button>
+        <button data-f="fact">事实核查</button>
+        <button data-f="plat">多平台分发</button>
+        <button data-f="chart">数据新闻</button>
+        <button data-f="radar">热点雷达</button>
+        <button data-f="interview">采访助手</button>
+      </div>
+
+      <div id="func-body"></div>
+    </section>
+
+    <!-- 提案 -->
+    <section class="page" id="p-proposal">
+      <div class="sec-title" style="margin-top:6px"><span class="bar"></span>真实痛点 <span class="en">PAIN POINTS</span></div>
+      <div class="pain">
+        <div class="it"><div class="n">⚡</div><div><h4>效率痛点</h4><p>校媒人手少、写稿慢，多平台重复劳动；校园记者不会拟提纲、稿件常被退回，质量不稳定。</p></div></div>
+        <div class="it"><div class="n">🎯</div><div><h4>质量痛点</h4><p>事实错误与 AI「幻觉」虚假新闻风险，人工逐字核对数字与人名，耗时且难以全覆盖。</p></div></div>
+        <div class="it"><div class="n">🛡️</div><div><h4>合规痛点</h4><p>缺乏统一新闻规范约束与过程留痕，出错后难以追溯与举证；教师缺少可视化教学工具。</p></div></div>
+      </div>
+      <p class="small muted" style="margin-top:11px">缝隙机会：通用大模型缺新闻专业规范约束，垂直校媒场景尚无「规范 + 核查 + 留痕」平台。</p>
+
+      <div class="sec-title"><span class="bar"></span>产品定位 <span class="en">POSITION</span></div>
+      <div class="card">
+        <p class="small" style="color:#cdd6ee">为高校校媒（记者团、新闻系学生）及地方融媒体，提供「线索发现—AI 采写辅助—多平台适配分发—事实核查」的一站式 AIGC 辅助平台。</p>
+        <p class="small grad-txt" style="margin-top:10px;font-weight:700">差异化：不做又一个通用写作工具，而是做「新闻规范 + 事实核查 + 过程留痕」的垂直层。</p>
+      </div>
+
+      <div class="sec-title"><span class="bar"></span>四层架构 <span class="en">ARCHITECTURE</span></div>
+      <div class="arch">
+        <div class="layer"><span class="ln">感知层</span><span class="ld">热点爬虫 · 素材上传 · 语音输入</span></div>
+        <div class="arw">↓</div>
+        <div class="layer"><span class="ln">智能层</span><span class="ld">大模型 API + RAG 新闻规范知识库 + 事实核查引擎</span></div>
+        <div class="arw">↓</div>
+        <div class="layer"><span class="ln">应用层</span><span class="ld">六大功能模块，覆盖采写编发全流程</span></div>
+        <div class="arw">↓</div>
+        <div class="layer"><span class="ln">留痕层</span><span class="ld">操作日志 · AI 使用标注 · 伦理审查记录，全程可追溯</span></div>
+      </div>
+
+      <div class="sec-title"><span class="bar"></span>市场与用户 <span class="en">MARKET</span></div>
+      <div class="scroll-x"><table class="tbl">
+        <tr><th>市场层</th><th>目标客户</th><th>规模（估算）</th><th>核心诉求</th></tr>
+        <tr><td>C 核心</td><td>高校记者团、新闻系及校园媒体学生</td><td>3000+ 高校、约2万校媒组织、50万+ 用户</td><td>快速产出合格稿件、学规范、防 AI 出错</td></tr>
+        <tr><td>B 辐射</td><td>地方县域融媒体中心</td><td>全国 2800+ 家</td><td>降本增效、短视频生产、内容合规</td></tr>
+        <tr><td>衍生</td><td>新闻传播院系、传媒培训机构</td><td>全国 500+ 院系</td><td>AI 实训教学、课程共建</td></tr>
+      </table></div>
+      <p class="small muted" style="margin-top:10px">切入策略 <b class="grad-txt">B→C→B</b>：先做 C 端学生攒口碑、积累数据，产品成熟后再对接 B 端机构规模化收费。</p>
+
+      <div class="sec-title"><span class="bar"></span>竞品分析 <span class="en">COMPETITORS</span></div>
+      <div class="scroll-x"><table class="tbl">
+        <tr><th>竞品</th><th>优势</th><th>劣势（我方机会）</th></tr>
+        <tr><td>写作猫/笔灵AI</td><td>润色改写强、用户多</td><td>无新闻模板/核查/伦理留痕</td></tr>
+        <tr><td>讯飞智文/腾讯智影</td><td>大厂背书、功能全</td><td>偏通用商用、缺校园教学场景</td></tr>
+        <tr><td>方正采编系统</td><td>专业稳定、机构认可</td><td>价格高、重部署，学生用不起</td></tr>
+        <tr><td>ChatGPT/文心一言</td><td>能力最强、低价</td><td>无规范库、无核查、幻觉风险</td></tr>
+        <tr><td>纯人工采编</td><td>零成本、熟悉</td><td>效率低、质量不稳定</td></tr>
+      </table></div>
+      <p class="small muted" style="margin-top:10px">空白点 = 高校校媒垂直场景 × 新闻专业规范 × 事实核查与伦理留痕。</p>
+
+      <div class="sec-title"><span class="bar"></span>技术方案 <span class="en">TECHNOLOGY</span></div>
+      <div class="card small">
+        <p style="margin-bottom:8px"><b class="grad-txt">可行</b> · 成熟 API / 开源向量库 / 爬虫均可复用</p>
+        <p style="margin-bottom:8px"><b class="grad-txt">低成本</b> · API 按量计费（0.001–0.01 元/千 token），无需自研大模型</p>
+        <p><b class="grad-txt">可控</b> ·「AI 初筛 + 人工确认」，脱敏留痕，守住合规与隐私底线</p>
+      </div>
+
+      <div class="sec-title"><span class="bar"></span>营销路径 <span class="en">GTM</span></div>
+      <div class="card"><div class="marketing">
+        <div class="m"><div class="dot">1</div><div><h4>种子期 · 本校记者团试点</h4><p>免费开通 + 面对面培训，覆盖本校 80% 校媒</p></div></div>
+        <div class="m"><div class="dot">2</div><div><h4>裂变期 · 校园 KOL + 社团联动</h4><p>校园大使、公众号互推、AI 写新闻挑战赛 → 500 名种子用户、20 篇标杆稿</p></div></div>
+        <div class="m"><div class="dot">3</div><div><h4>扩张期 · 武汉高校联盟</h4><p>工作坊、高校巡讲、邀请码裂变 → 覆盖武汉 20 所高校</p></div></div>
+        <div class="m"><div class="dot">4</div><div><h4>变现期 · B 端与机构</h4><p>携案例拜访县域融媒 → 签约 10 家 B 端机构</p></div></div>
+      </div>
+      <div class="price">
+        <div class="p"><div class="t">C 端订阅</div><div class="v">¥9.9/月</div><div class="d">或 39 元/学期</div></div>
+        <div class="p"><div class="t">B 端采购</div><div class="v">¥1000/年起</div><div class="d">专业版 1500 元</div></div>
+        <div class="p"><div class="t">培训服务</div><div class="v">¥199/人</div><div class="d">课程共建另议</div></div>
+      </div>
+      </div>
+    </section>
+
+    <!-- 关于 -->
+    <section class="page" id="p-about">
+      <div class="sec-title" style="margin-top:6px"><span class="bar"></span>团队成员 <span class="en">OUR TEAM</span></div>
+      <div class="team">
+        <div class="member"><div class="av">黄</div><h4>黄楠</h4><div class="sid">P242012303</div><div class="role">小组成员</div></div>
+        <div class="member"><div class="av">牛</div><h4>牛玲俐</h4><div class="sid">P241012315</div><div class="role">小组成员</div></div>
+        <div class="member"><div class="av">马</div><h4>马兰</h4><div class="sid">P241012313</div><div class="role">小组成员</div></div>
+        <div class="member"><div class="av">冷</div><h4>冷曼草</h4><div class="sid">P241012305</div><div class="role">汇报人</div></div>
+      </div>
+      <p class="tiny muted" style="margin-top:10px">2024 级新闻学类 1 班 · 指导：新闻系教师任专业顾问，把关事实核查与伦理规范。规划编制 5–7 人「小而精」团队（产品/技术/内容运营/市场推广）。</p>
+
+      <div class="sec-title"><span class="bar"></span>伦理承诺 · 三个绝不 <span class="en">ETHICS</span></div>
+      <div class="oath">
+        <div class="o"><div class="k">1</div><p><b>绝不用 AI 替代事实核实</b><br><span class="small muted">AI 仅作初筛与辅助，真实性最终由人确认。</span></p></div>
+        <div class="o"><div class="k">2</div><p><b>绝不隐瞒 AI 参与痕迹</b><br><span class="small muted">AI 生成内容强制标注，操作日志与核查记录可查。</span></p></div>
+        <div class="o"><div class="k">3</div><p><b>绝不生成无来源的引语与数据</b><br><span class="small muted">引语与数据须溯源核查，全程留痕、可追溯。</span></p></div>
+      </div>
+
+      <div class="sec-title"><span class="bar"></span>三重价值与新文科使命 <span class="en">MISSION</span></div>
+      <div class="values">
+        <div class="v"><b>社会价值</b><p>事实核查与伦理留痕，抑制 AI 假新闻。</p></div>
+        <div class="v"><b>教育价值</b><p>把新闻规范嵌入 AI 工具，服务新文科人才培养。</p></div>
+        <div class="v"><b>商业价值</b><p>订阅 + B 端 + 培训三条收入曲线。</p></div>
+      </div>
+
+      <div class="quote"><span class="q">"</span><br>真正好的新闻工具，不是让人少思考，而是让人在 AI 辅助下更严谨、更高效、更负责任地思考。</div>
+      <div class="foot">校媒智脑 · 第13组新媒体产品提案 · 演示原型<br>本页为产品提案交互演示，数据均为模拟</div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tb on" data-p="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>首页</button>
+    <button class="tb" data-p="func"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>功能</button>
+    <button class="tb" data-p="proposal"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>提案</button>
+    <button class="tb" data-p="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>关于</button>
+  </nav>
+</div>
+
+<script>
+/* ---------- icons ---------- */
+const I={
+  radar:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 19 6"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18M7 16l4-5 3 3 5-7"/></svg>'
+};
+const FEATURES=[
+  {n:'01',ic:'radar',t:'热点线索雷达',d:'聚合校园表白墙、公众号、微博超话等公开信源，RAG 判断新闻价值，生成可报道线索卡。'},
+  {n:'02',ic:'mic',t:'AI 采访助手',d:'自动生成结构化采访提纲；语音转写录音，提炼金句与事实点。'},
+  {n:'03',ic:'pen',t:'智能写稿与校对',d:'按体裁生成初稿，标题优化、倒金字塔检查、错别字与语病校对。'},
+  {n:'04',ic:'share',t:'多平台适配分发',d:'一键改写为公众号、微博、短视频脚本、小红书图文，适配调性与字数。'},
+  {n:'05',ic:'shield',t:'事实核查与留痕',d:'对数字、人名、引语、时间地点溯源核查，红黄绿标记，一键导出核查报告。',core:true},
+  {n:'06',ic:'chart',t:'数据新闻可视化',d:'内置饼图/折线/柱状动态图表模板，上传数据即可生成数据新闻组件。'}
+];
+document.getElementById('home-features').innerHTML=FEATURES.map(f=>
+  `<div class="fcard ${f.core?'core':''}" onclick="go('func','${f.core?'fact':({1:'radar',2:'interview',3:'write',4:'plat',6:'chart'})[f.n]}')">
+     <div class="fnum">${f.n}</div><div class="fic">${I[f.ic]}</div><h4>${f.t}</h4><p>${f.d}</p></div>`).join('');
+
+/* ---------- navigation ---------- */
+function go(page,sub){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p-'+page).classList.add('on');
+  document.querySelectorAll('.tb').forEach(b=>b.classList.toggle('on',b.dataset.p===page));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(page==='func'&&sub){document.querySelectorAll('#func-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.f===sub));renderFunc(sub);}
+}
+document.getElementById('tabbar').addEventListener('click',e=>{const b=e.target.closest('.tb');if(b)go(b.dataset.p);});
+document.getElementById('func-tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#func-tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderFunc(b.dataset.f);
+});
+
+/* ---------- feature demos ---------- */
+const body=document.getElementById('func-body');
+function renderFunc(f){
+  if(f==='write')body.innerHTML=demoWrite;
+  if(f==='fact'){body.innerHTML=demoFact;bindFact();}
+  if(f==='plat')body.innerHTML=demoPlat;
+  if(f==='chart'){body.innerHTML=demoChart;setTimeout(()=>document.querySelectorAll('.bar-fill').forEach(b=>b.style.width=b.dataset.w),120);}
+  if(f==='radar')body.innerHTML=demoRadar;
+  if(f==='interview')body.innerHTML=demoInterview;
+}
+
+/* 1. AI write */
+const demoWrite=`
+<div class="card">
+  <div class="demo-hd"><span class="pill">模块 03</span><h3>智能写稿与校对</h3></div>
+  <p class="demo-desc">选择体裁并输入选题，模拟 AI 生成新闻初稿（倒金字塔结构）。</p>
+  <div class="seg" id="genre">
+    <button class="on" data-g="消息">消息</button><button data-g="通讯">通讯</button><button data-g="特写">特写</button><button data-g="评论">评论</button>
+  </div>
+  <input class="inp" id="topic" value="我校图书馆新增 AI 智慧阅览区" placeholder="输入选题…">
+  <button class="btn" id="gen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg>生成初稿</button>
+  <div class="out" id="write-out"><span class="muted">点击上方按钮，AI 将按所选体裁生成初稿…</span></div>
+</div>`;
+const drafts={
+'消息':t=>`<div class="h">我校图书馆新增 AI 智慧阅览区 助力学子高效学习</div><div class="tagline">【导语】</div>为提升师生阅读体验，我校图书馆于近日正式启用 AI 智慧阅览区，配备智能检索座位预约与文献推荐系统，采用自然采光设计，可同时容纳百余名读者。<br><br><div class="tagline">【主体】</div>据了解，该阅览区整合了校内学术资源库，读者可通过语音或文字快速检索所需文献。馆方表示，后续将根据使用反馈持续优化服务。<br><br><div class="tagline">【结语】</div>此次改造是学校推进智慧校园建设的重要举措之一。`,
+'通讯':t=>`<div class="h">走进 AI 智慧阅览区：当图书馆遇见人工智能</div><div class="tagline">【场景切入】</div>清晨的阳光洒进图书馆四楼，一座全新的 AI 智慧阅览区正静静等候读者。刷脸预约、智能推荐、舒适的环形座位——这里正成为校园里的新"打卡地"。<br><br><div class="tagline">【细节展开】</div>从选题到落笔，AI 正在悄悄改变同学们的阅读方式。馆员介绍，系统能根据借阅习惯主动推送相关文献，让"找书"变得更为高效。`,
+'特写':t=>`<div class="h">灯下的新读者：AI 阅览区里的求学身影</div><div class="tagline">【聚焦瞬间】</div>晚上九点，图书馆的灯光依旧通明。一位同学对着屏幕轻声说出检索需求，几秒后，相关文献便排序列出。<br><br><div class="tagline">【白描细节】</div>指尖划过触控屏，翻页声与键盘声交织。在这方寸之间，人工智能正以一种温柔的方式，陪伴着每一个认真的求学身影。`,
+'评论':t=>`<div class="h">AI 进图书馆：技术服务于人，而非替代思考</div><div class="tagline">【论点】</div>当 AI 智慧阅览区走进校园，我们应当思考：技术究竟为学习带来了什么？<br><br><div class="tagline">【论证】</div>智能检索节省的是寻找的时间，省下的精力应用于更深的思考。工具越智能，越要求使用者保持独立思考的能力——这正是新闻教育所珍视的严谨。`
+};
+body.addEventListener('click',e=>{
+  const g=e.target.closest('#genre button');if(g){document.querySelectorAll('#genre button').forEach(x=>x.classList.remove('on'));g.classList.add('on');}
+  if(e.target.closest('#gen')){
+    const out=document.getElementById('write-out'),genre=document.querySelector('#genre .on').dataset.g,topic=document.getElementById('topic').value.trim()||'校园新闻';
+    out.innerHTML='<div class="loading"><span class="spin"></span>AI 正在按「'+genre+'」体裁生成初稿…</div>';
+    setTimeout(()=>{
+      const html=drafts[genre](topic);out.innerHTML='';let i=0;
+      const timer=setInterval(()=>{i+=6;out.innerHTML=html.slice(0,i)+(i<html.length?'<span class="cursor"></span>':'');if(i>=html.length)clearInterval(timer);},12);
+    },700);
+  }
+});
+
+/* 2. Fact check */
+const demoFact=`
+<div class="card">
+  <div class="demo-hd"><span class="pill">模块 05 · 核心</span><h3>事实核查与伦理留痕</h3></div>
+  <p class="demo-desc">点击稿件中被标记的内容，查看 AI 核查详情。数字/人名/引语/时间地点自动溯源。</p>
+  <div class="legend">
+    <span><i style="background:var(--green)"></i>已核实</span>
+    <span><i style="background:var(--yellow)"></i>待核实</span>
+    <span><i style="background:var(--red)"></i>存疑</span>
+  </div>
+  <div class="article">
+    据校学生会统计，本次迎新活动共接待新生 <span class="mk y" data-k="y1">3200 余名</span>，参与志愿者达 <span class="mk g" data-k="g1">480 人</span>。学生处 <span class="mk r" data-k="r1">王明主任</span> 表示："<span class="mk g" data-k="g2">我们将持续完善服务体系</span>。"活动于 <span class="mk g" data-k="g3">9 月 15 日</span> 在学校体育馆举行，满意度达 <span class="mk r" data-k="r2">98%</span>。
+  </div>
+  <div class="ck-detail" id="ckd"></div>
+  <div class="report">
+    <div class="rc"><b style="color:var(--green)">3</b><span class="tiny muted">已核实</span></div>
+    <div class="rc"><b style="color:var(--yellow)">1</b><span class="tiny muted">待核实</span></div>
+    <div class="rc"><b style="color:var(--red)">2</b><span class="tiny muted">存疑</span></div>
+  </div>
+  <button class="btn" onclick="this.innerHTML='✓ 核查报告已导出（模拟）'">导出核查报告 · 伦理留痕归档</button>
+</div>`;
+const ckData={
+  y1:{t:'待核实',c:'var(--yellow)',d:'数字"3200 余名"：来源为"校学生会统计"，建议核对官方迎新数据口径与统计截止时间。'},
+  g1:{t:'已核实',c:'var(--green)',d:'数字"480 人"：与志愿者报名名单一致，来源已标注，可信。'},
+  r1:{t:'存疑',c:'var(--red)',d:'人名"王明"：需核对姓名准确写法及"学生处主任"职务，当前无权威来源匹配，建议人工复核。'},
+  g2:{t:'已核实',c:'var(--green)',d:'引语"我们将持续完善服务体系"：有现场录音来源，引语与录音一致，合规。'},
+  g3:{t:'已核实',c:'var(--green)',d:'时间"9 月 15 日"：与学校官方活动日程匹配，已核实。'},
+  r2:{t:'存疑',c:'var(--red)',d:'数据"98%"：满意度数据来源不明，缺少调查问卷样本量与出处，务必补充或删除。'}
+};
+function bindFact(){
+  body.querySelectorAll('.mk').forEach(m=>m.addEventListener('click',()=>{
+    body.querySelectorAll('.mk').forEach(x=>x.style.outline='');m.style.outline='2px solid '+ckData[m.dataset.k].c;
+    const d=ckData[m.dataset.k],box=document.getElementById('ckd');
+    box.innerHTML=`<div class="st" style="color:${d.c}">● ${d.t}</div><div class="muted">${d.d}</div>`;box.classList.add('on');
+  }));
+}
+
+/* 3. Platform */
+const demoPlat=`
+<div class="card">
+  <div class="demo-hd"><span class="pill">模块 04</span><h3>多平台适配分发</h3></div>
+  <p class="demo-desc">选题「我校举办 2024 级迎新晚会」，一键改写为多平台版本。</p>
+  <div class="seg" id="platforms">
+    <button class="on" data-p="公众号">公众号</button><button data-p="微博">微博</button><button data-p="短视频">短视频</button><button data-p="小红书">小红书</button>
+  </div>
+  <div class="plat-out out" id="plat-out"></div>
+</div>`;
+const plats={
+'公众号':{t:'我校成功举办 2024 级迎新晚会，青春在此启航',m:'微信公众号长文 · 约 600 字 · 含封面文案',b:'金秋送爽，丹桂飘香。9 月 15 日晚，我校 2024 级迎新晚会于_GENERATOR_体育馆隆重举行。晚会以"青春启航"为主题，涵盖歌曲、舞蹈、朗诵等多种形式，为新生献上一场视听盛宴。\n\n现场气氛热烈，掌声不断。新生表示，晚会让他们快速融入了校园大家庭。',tags:['迎新晚会','青春启航','校园新闻']},
+'微博':{t:'#我校迎新晚会# 昨晚燃爆全场！',m:'微博短讯 · 140 字 · 配话题标签',b:'昨晚，我校 2024 级迎新晚会火热开场！歌曲、舞蹈、朗诵轮番上阵，新生直呼"太快了"。青春启航，未来可期～ 视频戳👇',tags:['#迎新晚会#','#开学季#','#校园新鲜事#']},
+'短视频':{t:'60 秒带你看迎新晚会高光时刻',m:'短视频脚本 · 分镜 + 口播 · 约 60 秒',b:'【0-5s】开场全景+灯光秀｜口播：迎新晚会，来了！\n【5-25s】节目混剪快切｜口播：唱歌、跳舞、朗诵，精彩不停！\n【25-50s】新生采访特写｜同期声：这是我难忘的一晚\n【50-60s】大合影+片尾｜字幕：青春启航 未来可期',tags:['迎新晚会','高光时刻','新生']},
+'小红书':{t:'谁懂啊！我校迎新晚会也太好看了吧✨',m:'小红书图文 · 9 图 · 轻松语感',b:'开学第一场大型活动就这么惊喜🥹 灯光舞美在线，节目单一个比一个能打～ 新同学们的状态真的绝了！强推大家去现场感受氛围！📍学校体育馆',tags:['#迎新晚会','#大学生的日常','#开学季','#校园']}
+};
+function renderPlat(p){const d=plats[p];document.getElementById('plat-out').innerHTML=`<div class="pt">${d.t}</div><div class="meta">${d.m}</div><div class="body">${d.b.replace('<span class="cursor"></span>','')}</div><div class="tags">${d.tags.map(t=>`<span>${t}</span>`).join('')}</div>`;}
+
+/* 4. Chart */
+const demoChart=`
+<div class="card">
+  <div class="demo-hd"><span class="pill">模块 06</span><h3>数据新闻可视化</h3></div>
+  <p class="demo-desc">上传数据即可生成动态图表（演示：校园读者使用偏好调查）。</p>
+  <div class="chart-wrap">
+    <div class="pie"></div>
+    <div class="bars">
+      <div class="bar-row"><span class="lbl">自习</span><div class="bar-track"><div class="bar-fill" data-w="72%"></div></div><span class="v">72%</span></div>
+      <div class="bar-row"><span class="lbl">检索</span><div class="bar-track"><div class="bar-fill" data-w="55%"></div></div><span class="v">55%</span></div>
+      <div class="bar-row"><span class="lbl">研讨</span><div class="bar-track"><div class="bar-fill" data-w="38%"></div></div><span class="v">38%</span></div>
+      <div class="bar-row"><span class="lbl">休闲</span><div class="bar-track"><div class="bar-fill" data-w="21%"></div></div><span class="v">21%</span></div>
+    </div>
+  </div>
+  <div class="pie-legend">
+    <span><i style="width:9px;height:9px;border-radius:2px;background:var(--c1);display:inline-block"></i>自习 42%</span>
+    <span><i style="width:9px;height:9px;border-radius:2px;background:var(--c2);display:inline-block"></i>检索 28%</span>
+    <span><i style="width:9px;height:9px;border-radius:2px;background:var(--c3);display:inline-block"></i>研讨 18%</span>
+    <span><i style="width:9px;height:9px;border-radius:2px;background:var(--yellow);display:inline-block"></i>休闲 12%</span>
+  </div>
+</div>`;
+
+/* 5. Radar */
+const demoRadar=`
+<div class="card">
+  <div class="demo-hd"><span class="pill">模块 01</span><h3>热点线索雷达</h3></div>
+  <p class="demo-desc">聚合公开信源，RAG 判断新闻价值，生成"可报道线索卡"。</p>
+  <div id="radar-list"></div>
+</div>`;
+const leads=[
+  {s:'表白墙',t:'图书馆占座现象再引热议',v:'高',c:'var(--red)',d:'近 3 天相关帖子 40+，建议采访馆方与学生，角度：公共资源公平使用。'},
+  {s:'公众号',t:'校园垃圾分类实施满一周年',v:'中',c:'var(--yellow)',d:'时间节点性强，可做深度回访，对比一年前后变化。'},
+  {s:'微博超话',t:'新生提问：社团招新何时开始',v:'中',c:'var(--yellow)',d:'服务性选题，可整理一份"社团招新指南"。'},
+  {s:'校园论坛',t:'食堂新增夜宵窗口',v:'高',c:'var(--red)',d:'贴近学生生活，适合短视频探店 + 图文报道。'}
+];
+setTimeout(()=>{const el=document.getElementById('radar-list');if(el)el.innerHTML=leads.map(l=>`<div style="padding:11px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:12.5px">${l.t}</b><span class="pill" style="color:${l.c};border-color:${l.c};background:transparent;flex-shrink:0">价值${l.v}</span></div><div class="tiny muted" style="margin-top:4px">来源：${l.s} · ${l.d}</div></div>`).join('');},50);
+
+/* 6. Interview */
+const demoInterview=`
+<div class="card">
+  <div class="demo-hd"><span class="pill">模块 02</span><h3>AI 采访助手</h3></div>
+  <p class="demo-desc">输入选题，自动生成结构化采访提纲（问题清单 + 追问逻辑 + 背景提示）。</p>
+  <input class="inp" id="itopic" value="图书馆 AI 智慧阅览区使用情况" placeholder="输入采访选题…">
+  <button class="btn" onclick="document.getElementById('ilist').innerHTML=interviewHTML">生成结构化采访提纲</button>
+  <div id="ilist" class="out"><span class="muted">点击生成采访提纲…</span></div>
+</div>`;
+const interviewHTML=`<div class="h">采访提纲 · 图书馆 AI 智慧阅览区</div>
+<b class="grad-txt">一、开场问题</b><br>1. 您使用智慧阅览区的频率是怎样的？<br>2. 最常用到哪些功能？<br><br>
+<b class="grad-txt">二、追问逻辑</b><br>→ 若回答"常用检索"：追问检索准确率如何？<br>→ 若回答"很少使用"：追问原因与改进建议。<br><br>
+<b class="grad-txt">三、事实点核对</b><br>· 阅览区启用时间、座位数、开放时段<br>· 系统数据来源与合作方<br><br>
+<b class="grad-txt">四、背景提示</b><br>智慧校园建设规划；同类高校案例对比。`;
+
+/* ---------- platform demo event (delegated) ---------- */
+body.addEventListener('click',e=>{
+  const b=e.target.closest('#platforms button');if(b){document.querySelectorAll('#platforms button').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderPlat(b.dataset.p);}
+});
+renderFunc('write');
+
+/* ---------- clock ---------- */
+function tick(){const d=new Date();document.getElementById('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');}
+tick();setInterval(tick,10000);
+</script>
+</body>
+</html>
